@@ -66,7 +66,7 @@ async function searchMeds(q) {
     d.medicines.forEach(m => {
       const b = document.createElement('button');
       const low = m.stock < 10 ? ' low' : '';
-      const expired = m.expiry_date && m.expiry_date < new Date().toISOString().slice(0, 10);
+      const expired = Number(m.stock) <= 0 && Number(m.expired_qty) > 0;
       b.innerHTML = `<span><b>${escapeHtml(m.name)}</b> <span class="muted">${escapeHtml(m.storage_name)}</span></span>`
         + (expired ? '<span style="color:var(--danger);font-weight:700">منتهي الصلاحية</span>' : `<span class="muted${low}">ستوك ${m.stock} · ${money(m.price)}</span>`);
       b.addEventListener('click', () => addToCart(m));
@@ -79,8 +79,7 @@ async function searchMeds(q) {
 function addToCart(m) {
   document.getElementById('results').hidden = true;
   document.getElementById('medSearch').value = '';
-  if (m.stock <= 0) { showToast('الصنف ده خلص من الستوك'); return; }
-  if (m.expiry_date && m.expiry_date < new Date().toISOString().slice(0, 10)) { showToast('الصنف ده صلاحيته منتهية'); return; }
+  if (m.stock <= 0) { showToast(Number(m.expired_qty) > 0 ? 'الكمية الموجودة من الصنف ده صلاحيتها منتهية' : 'الصنف ده خلص من الستوك'); return; }
   const found = cart.find(i => i.medicine_id === m.id);
   if (found) { found.qty = Math.min(found.qty + 1, found.stock); }
   else {
@@ -108,10 +107,10 @@ function render() {
       <button class="del" aria-label="حذف">✕</button>
       <div class="ctrl">
         <button class="step" data-d="1" aria-label="زيادة">+</button>
-        <input class="input qty" type="number" inputmode="numeric" min="1" max="${i.stock}" value="${i.qty}" aria-label="الكمية">
+        <input class="input qty" type="text" autocomplete="off" inputmode="numeric" min="1" max="${i.stock}" value="${i.qty}" aria-label="الكمية">
         <button class="step" data-d="-1" aria-label="نقص">−</button>
-        <label class="muted">السعر <input class="input pct price" type="number" inputmode="decimal" step="0.01" min="0" value="${i.price}" ${IS_ADMIN ? '' : 'disabled'}></label>
-        <label class="muted">خصم % <input class="input pct disc" type="number" inputmode="decimal" step="0.5" min="0" max="${i.maxDisc}" value="${i.discount_pct}"></label>
+        <label class="muted">السعر <input class="input pct price" type="text" autocomplete="off" inputmode="decimal" step="0.01" min="0" value="${i.price}" ${IS_ADMIN ? '' : 'disabled'}></label>
+        <label class="muted">خصم % <input class="input pct disc" type="text" autocomplete="off" inputmode="decimal" step="0.5" min="0" max="${i.maxDisc}" value="${i.discount_pct}"></label>
         <span class="line-total">${money(lineCalc(i).total)}</span>
       </div>`;
     el.querySelector('.del').addEventListener('click', () => { cart.splice(idx, 1); render(); });

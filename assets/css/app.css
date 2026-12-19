@@ -3,8 +3,21 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",Tahoma,Arial,sans-serif;font-size:15px}
 a{color:var(--brand)}
 .shell{display:flex;min-height:100vh}
-.side{width:230px;flex:none;background:var(--dark);color:#DDE5F5;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-.side a{color:#DDE5F5;text-decoration:none;padding:11px 12px;border-radius:10px}
+.side{width:230px;flex:none;overflow-y:auto;background:var(--dark);color:#DDE5F5;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side a{color:#DDE5F5;text-decoration:none;padding:8px 12px;border-radius:9px;font-size:14px}
+.side a:hover{background:#143A80}
+.side-grp{border-radius:12px;outline:none}
+.side-sec{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;color:#fff;padding:12px;border-radius:10px;cursor:pointer;user-select:none}
+.side-arw{transition:transform .2s;color:#7F93BD;font-size:18px;line-height:1}
+.side-items{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.side-items>*{overflow:hidden}
+.side-items{overflow:hidden}
+.side-items a{display:block;margin-inline-start:10px}
+.side-grp.open{background:#0F3478}
+.side-grp.open .side-items{display:flex;flex-direction:column;gap:2px;padding:0 0 8px}
+.side-grp:not(.open) .side-items{display:none}
+.side-sec:hover{background:#143A80}
+.side-grp.open .side-arw{transform:rotate(-90deg)}
 .side a.on{background:var(--brand-2);color:var(--dark);font-weight:700}
 .side-brand{display:flex;gap:10px;align-items:center;padding:0 6px 18px;color:#fff}
 .brand-logo{background:#fff;border-radius:12px;padding:8px 10px;display:flex;justify-content:center}.brand-logo img{height:54px;width:auto;display:block}
@@ -64,7 +77,7 @@ h1{margin:0 0 16px;font-size:24px}
 .modal-box h3{margin:0}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end}
 
-@media (max-width:768px){
+@media (max-width:900px){
   .side{display:none}
   .mtop{display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;position:sticky;top:0;z-index:30}
   .mtop img{height:36px}
@@ -138,7 +151,7 @@ body.auth{min-height:100vh;display:flex;align-items:center;justify-content:cente
 .visit-date{font-weight:700;min-width:110px}
 .visit-note{flex:1 1 180px;color:var(--dim);font-size:14px}
 .md-back{display:none}
-@media (max-width:768px){
+@media (max-width:900px){
   .mobile-only{display:flex!important}
   .tabs a{font-size:12px}
   .md{flex-direction:column}
@@ -153,4 +166,18 @@ body.auth{min-height:100vh;display:flex;align-items:center;justify-content:cente
 }
 .auth-card .field,.modal-box .field{flex:none}
 body.auth{background:radial-gradient(1200px 600px at 80% -10%,#1C4A9E 0,var(--dark) 60%)}
-@media (max-width:768px){.mtop{display:flex}}
+@media (max-width:900px){.mtop{display:flex}}
+.batch-row{display:grid;grid-template-columns:1fr 1.2fr .8fr auto;gap:6px;align-items:center}.batch-row .input{padding:9px 8px;font-size:14px}
+
+/* "more" sheet (phones) */
+.more-sheet{display:none}
+.more-sheet:target{display:block;position:fixed;inset:0;z-index:50}
+.more-bg{position:absolute;inset:0;background:rgba(10,42,102,.45)}
+.more-box{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));max-height:82vh;overflow-y:auto}
+.more-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.more-x{text-decoration:none;color:var(--dim);font-size:18px;padding:4px 8px}
+.more-sec{font-size:12px;font-weight:700;color:var(--dim);margin:12px 0 6px}
+.more-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.more-grid a{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--dark);font-weight:600;font-size:14px;text-align:center}
+.more-grid a.on{background:var(--brand-2);border-color:var(--brand-2)}
+@media (min-width:901px){.more-sheet:target{display:none}}

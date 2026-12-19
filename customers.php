@@ -30,13 +30,13 @@ layout_start('العملاء والمديونيات', 'customers');
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <h2 class="sec">تسجيل دفعة (تحصيل)</h2>
         <div class="row">
-          <label class="field">المبلغ<input class="input" id="payAmount" type="number" inputmode="decimal" step="0.01" min="0"></label>
+          <label class="field">المبلغ<input class="input" id="payAmount" type="text" autocomplete="off" inputmode="decimal" step="0.01" min="0"></label>
           <label class="field">ملاحظة (اختياري)<input class="input" id="payNote" maxlength="255" dir="auto" placeholder="مثلاً: كاش / تحويل"></label>
         </div>
         <button class="btn btn-primary" id="btnPay">تسجيل الدفعة</button>
       </div>
       <div class="card">
-        <h2 class="sec">كشف الحساب</h2>
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h2 class="sec" style="margin:0">كشف الحساب</h2><a class="btn btn-sm" id="btnStatement" href="#" target="_blank" style="text-decoration:none">كشف حساب PDF</a></div>
         <div id="cEntries" class="list"></div>
       </div>
     </div>

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/ledger.php';
+require_once __DIR__ . '/../includes/audit.php';
 
 $action = $_REQUEST['action'] ?? '';
 $gid = require_active_group_or_die();
@@ -43,16 +45,8 @@ try {
             $stmt->execute([':id' => $id, ':g' => $gid]);
             $c = $stmt->fetch();
             if (!$c) json_out(['ok' => false, 'error' => 'العميل مش موجود'], 404);
-            $stmt = $pdo->prepare(
-                "(SELECT 'sale' AS kind, s.id, s.total AS amount, s.status, s.created_at, NULL AS note
-                    FROM sales s WHERE s.customer_id = :c1)
-                 UNION ALL
-                 (SELECT 'payment' AS kind, p.id, p.amount, 'active' AS status, p.created_at, p.note
-                    FROM customer_payments p WHERE p.customer_id = :c2)
-                 ORDER BY created_at DESC, id DESC LIMIT 300"
-            );
-            $stmt->execute([':c1' => $id, ':c2' => $id]);
-            json_out(['ok' => true, 'customer' => $c, 'entries' => $stmt->fetchAll()]);
+            $entries = customer_ledger($pdo, $id);
+            json_out(['ok' => true, 'customer' => $c, 'entries' => array_reverse($entries)]);
         }
 
         // Record money collected from a customer: lowers their debt.
@@ -68,9 +62,11 @@ try {
             if (!$stmt->fetch()) { $pdo->rollBack(); json_out(['ok' => false, 'error' => 'العميل مش موجود'], 404); }
             $pdo->prepare('INSERT INTO customer_payments (group_id, customer_id, amount, note, created_by) VALUES (:g, :c, :a, :n, :u)')
                 ->execute([':g' => $gid, ':c' => $id, ':a' => $amount, ':n' => $note, ':u' => (int)$_SESSION['user_id']]);
+            $pid = (int)$pdo->lastInsertId();
             $pdo->prepare('UPDATE customers SET balance = balance - :a WHERE id = :id')->execute([':a' => $amount, ':id' => $id]);
             $pdo->commit();
-            json_out(['ok' => true]);
+            audit($pdo, 'payment_add', 'customer', $id, number_format($amount, 2) . ($note ? ' · ' . $note : ''));
+            json_out(['ok' => true, 'id' => $pid]);
         }
 
         // Admin: undo a payment entered by mistake.
@@ -86,6 +82,7 @@ try {
             $pdo->prepare('UPDATE customers SET balance = balance + :a WHERE id = :id')->execute([':a' => $p['amount'], ':id' => $p['customer_id']]);
             $pdo->prepare('DELETE FROM customer_payments WHERE id = :id')->execute([':id' => $pid]);
             $pdo->commit();
+            audit($pdo, 'payment_delete', 'customer', (int)$p['customer_id'], number_format((float)$p['amount'], 2));
             json_out(['ok' => true]);
         }
 

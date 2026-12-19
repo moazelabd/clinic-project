@@ -23,9 +23,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('btnAddMedicine', 'click', () => openMedicineModal(null));
   on('searchInput', 'input', (e) => { clearTimeout(searchDebounce); searchDebounce = setTimeout(() => loadMedicines(e.target.value), 250); });
-  on('stockPlus', 'click', () => { medStock.value = Math.max(0, (parseInt(medStock.value || '0', 10) + 1)); showValue(); });
-  on('stockMinus', 'click', () => { medStock.value = Math.max(0, (parseInt(medStock.value || '0', 10) - 1)); showValue(); });
-  ['medStock', 'medPrice', 'medDiscount'].forEach(id => on(id, 'input', showValue));
+  on('btnAddBatch', 'click', () => { addBatchRow({}); });
+  ['medPrice', 'medDiscount'].forEach(id => on(id, 'input', showValue));
+  on('batchRows', 'input', showValue);
   on('confirmMedicine', 'click', saveMedicine);
   on('btnDeleteMedicine', 'click', deleteMedicine);
 });
@@ -84,8 +84,31 @@ async function loadMedicines(q) {
   } catch (e) { showToast(e.message); }
 }
 
+let origBatches = '[]';
+function addBatchRow(b, ro) {
+  const row = document.createElement('div');
+  row.className = 'batch-row';
+  row.innerHTML = `<input class="input b-no" placeholder="التشغيلة" maxlength="50" dir="ltr" value="${escapeHtml(b.batch_no || '')}">
+    <input class="input b-exp" type="date" value="${escapeHtml(b.expiry_date || '')}">
+    <input class="input b-qty" type="text" autocomplete="off" inputmode="numeric" min="0" placeholder="الكمية" value="${b.qty ?? ''}">
+    <button type="button" class="del" aria-label="حذف التشغيلة">✕</button>`;
+  if (ro) row.querySelectorAll('input,button').forEach(x => x.disabled = true);
+  row.querySelector('.del').addEventListener('click', () => { row.remove(); showValue(); });
+  const exp = b.expiry_date && b.expiry_date < new Date().toISOString().slice(0, 10);
+  if (exp) row.querySelector('.b-exp').style.color = 'var(--danger)';
+  batchRows.appendChild(row);
+}
+function readBatches() {
+  return [...batchRows.querySelectorAll('.batch-row')].map(r => ({
+    batch_no: r.querySelector('.b-no').value.trim(),
+    expiry_date: r.querySelector('.b-exp').value,
+    qty: parseInt(arNorm(r.querySelector('.b-qty').value) || '0', 10),
+  })).filter(b => b.qty > 0);
+}
+function totalQty() { return readBatches().reduce((a, b) => a + b.qty, 0); }
+
 function showValue() {
-  const gross = (Number(medStock.value) || 0) * (Number(medPrice.value) || 0);
+  const gross = totalQty() * (Number(medPrice.value) || 0);
   const net = gross * (100 - (Number(medDiscount.value) || 0)) / 100;
   medValue.textContent = 'قيمة الصنف: ' + money(gross) + ' · بعد الخصم ' + money(net);
 }
@@ -94,15 +117,21 @@ function openMedicineModal(med) {
   medicineModalTitle.textContent = med ? (IS_ADMIN ? 'تعديل الصنف' : 'بيانات الصنف') : 'إضافة صنف';
   medId.value = med ? med.id : '';
   medName.value = med ? med.name : '';
-  medStock.value = med ? med.stock : 0;
   medPrice.value = med ? med.price : '';
   medDiscount.value = med ? med.discount_pct : 0;
-  medExpiry.value = med && med.expiry_date ? med.expiry_date : '';
-  medBatch.value = med && med.batch_no ? med.batch_no : '';
+  batchRows.innerHTML = '';
+  origBatches = '[]';
   medImage.value = '';
   const ro = med && !IS_ADMIN;
-  ['medName', 'medStock', 'medPrice', 'medDiscount', 'medExpiry', 'medBatch'].forEach(id => document.getElementById(id).disabled = ro);
-  ['medImageWrap', 'stockPlus', 'stockMinus', 'confirmMedicine'].forEach(id => document.getElementById(id).style.display = ro ? 'none' : '');
+  ['medName', 'medPrice', 'medDiscount'].forEach(id => document.getElementById(id).disabled = ro);
+  ['medImageWrap', 'btnAddBatch', 'confirmMedicine'].forEach(id => document.getElementById(id).style.display = ro ? 'none' : '');
+  if (med) {
+    apiGet('api/medicines_api.php?action=batches&id=' + med.id).then(d => {
+      d.batches.forEach(b => addBatchRow(b, ro));
+      origBatches = JSON.stringify(readBatches());
+      showValue();
+    }).catch(e => showToast(e.message));
+  } else addBatchRow({});
   btnDeleteMedicine.style.display = (med && IS_ADMIN) ? 'inline-block' : 'none';
   showValue();
   openModal('modalMedicine');
@@ -113,15 +142,17 @@ async function saveMedicine() {
   if (!name) { showToast('اكتب اسم الصنف'); return; }
   const fd = new FormData();
   fd.append('name', name);
-  fd.append('stock', medStock.value);
   fd.append('price', medPrice.value || '0');
   fd.append('discount_pct', medDiscount.value || '0');
-  fd.append('expiry_date', medExpiry.value);
-  fd.append('batch_no', medBatch.value.trim());
+  const batches = JSON.stringify(readBatches());
+  fd.append('batches', batches);
   if (medImage.files[0]) fd.append('image', medImage.files[0]);
   try {
-    if (medId.value) { fd.append('id', medId.value); await apiPost('api/medicines_api.php?action=update', fd); }
-    else { fd.append('storage_id', currentStorageId); await apiPost('api/medicines_api.php?action=add', fd); }
+    if (medId.value) {
+      fd.append('id', medId.value);
+      await apiPost('api/medicines_api.php?action=update', fd);
+      if (batches !== origBatches) await apiPost('api/medicines_api.php?action=save_batches', { id: medId.value, batches });
+    } else { fd.append('storage_id', currentStorageId); await apiPost('api/medicines_api.php?action=add', fd); }
     closeModal('modalMedicine');
     loadMedicines(searchInput.value);
     loadStorages();

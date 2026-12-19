@@ -8,6 +8,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/sales_helpers.php';
+require_once __DIR__ . '/../includes/audit.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -56,6 +57,7 @@ try {
             $pdo->prepare('INSERT INTO legacy_sales (assignment_id, user_id, medicine_id, group_id, quantity, reason) VALUES (:a, :u, :m, :g, :q, :r)')
                 ->execute([':a' => $aid, ':u' => $me, ':m' => $a['medicine_id'], ':g' => $gid, ':q' => $qty, ':r' => $reason]);
             $pdo->commit();
+            audit($pdo, 'team_sale', 'assignment', $aid, $qty . ' · ' . $reason);
             json_out(['ok' => true]);
         }
 
@@ -151,7 +153,9 @@ try {
             }
             $pdo->prepare('INSERT INTO assignments (group_id, user_id, medicine_id, allocated_qty, remaining_qty, created_by) VALUES (:gid, :uid, :mid, :q1, :q2, :by)')
                 ->execute([':gid' => $gid, ':uid' => $userId, ':mid' => $medicineId, ':q1' => $qty, ':q2' => $qty, ':by' => $me]);
-            json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId(), 'merged' => false]);
+            $newId = (int)$pdo->lastInsertId();
+            audit($pdo, 'assignment_create', 'assignment', $newId, 'user #' . $userId . ' · medicine #' . $medicineId . ' · ' . $qty);
+            json_out(['ok' => true, 'id' => $newId, 'merged' => false]);
         }
 
         // ---- admin: change an assignment's total; what was already sold stays sold ----

@@ -45,18 +45,21 @@ async function openCustomer(id) {
     cName.textContent = d.customer.name;
     cPhone.textContent = d.customer.phone || '';
     cBalance.textContent = money(d.customer.balance);
+    btnStatement.href = 'statement.php?id=' + id;
     cEntries.innerHTML = d.entries.length ? '' : '<div class="muted">لسه مفيش حركات</div>';
     d.entries.forEach(en => {
       const row = document.createElement('div');
       row.className = 'li';
       const date = escapeHtml(en.created_at.slice(0, 16));
       if (en.kind === 'sale') {
-        const off = en.status !== 'active';
-        row.innerHTML = `<span><a href="invoice.php?ids=${en.id}" target="_blank">فاتورة #${en.id}</a> · <span class="muted">${date}</span>${off ? ' <span class="pill" style="background:#FEF3F2;color:var(--danger)">ملغاة</span>' : ''}</span>`
-          + `<b style="${off ? 'text-decoration:line-through;color:var(--dim)' : ''}">+ ${money(en.amount)}</b>`;
+        row.innerHTML = `<span><a href="invoice.php?ids=${en.id}" target="_blank">فاتورة #${en.id}</a> · <span class="muted">${date}</span></span>`
+          + `<span><b>+ ${money(en.amount)}</b> <span class="muted">= ${money(en.balance)}</span></span>`;
+      } else if (en.kind === 'return') {
+        row.innerHTML = `<span>مرتجع من <a href="invoice.php?ids=${en.ref}" target="_blank">#${en.ref}</a> · <span class="muted">${date}${en.note ? ' · ' + escapeHtml(en.note) : ''}</span></span>`
+          + `<span><b style="color:var(--brand)">− ${money(en.amount)}</b> <span class="muted">= ${money(en.balance)}</span></span>`;
       } else {
         row.innerHTML = `<span>دفعة · <span class="muted">${date}${en.note ? ' · ' + escapeHtml(en.note) : ''}</span></span>`
-          + `<span><b style="color:var(--brand)">− ${money(en.amount)}</b>${IS_ADMIN ? ' <button class="btn btn-sm btn-danger" data-p="' + en.id + '">حذف</button>' : ''}</span>`;
+          + `<span><b style="color:var(--brand)">− ${money(en.amount)}</b> <span class="muted">= ${money(en.balance)}</span>${IS_ADMIN ? ' <button class="btn btn-sm btn-danger">حذف</button>' : ''}</span>`;
         const b = row.querySelector('button');
         if (b) b.addEventListener('click', () => deletePayment(en.id));
       }

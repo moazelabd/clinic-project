@@ -38,4 +38,17 @@ layout_start('الفواتير', 'invoices');
 </div>
 <div class="inv-cards" id="invCards"></div>
 <?php endif; ?>
+<div class="modal-overlay" id="modalReturn">
+  <div class="modal-box" style="max-width:560px;max-height:92vh;overflow:auto">
+    <h3 id="retTitle">مرتجع</h3>
+    <div class="muted">اكتب الكمية اللي راجعة من كل صنف. الكمية هترجع للستوك وقيمتها هتتشال من مديونية العميل.</div>
+    <div id="retItems" style="display:flex;flex-direction:column;gap:8px"></div>
+    <label class="field">السبب (اختياري)<input class="input" id="retReason" dir="auto" maxlength="255"></label>
+    <div class="muted" id="retTotal"></div>
+    <div class="modal-actions">
+      <button class="btn js-modal-cancel" data-modal="modalReturn">إلغاء</button>
+      <button class="btn btn-primary" id="btnDoReturn">تسجيل المرتجع</button>
+    </div>
+  </div>
+</div>
 <?php layout_end(['assets/js/invoices.js']); ?>

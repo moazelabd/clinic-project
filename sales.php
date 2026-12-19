@@ -21,7 +21,7 @@ layout_start('الكميات المخصصة لي', 'mystock');
   <div class="modal-box">
     <h3 id="sellModalTitle">تسجيل بيع</h3>
     <input type="hidden" id="sellAssignmentId">
-    <label class="field">الكمية المباعة<input class="input" type="number" inputmode="numeric" min="1" id="sellQty"></label>
+    <label class="field">الكمية المباعة<input class="input" type="text" autocomplete="off" inputmode="numeric" min="1" id="sellQty"></label>
     <label class="field">التفاصيل (إجباري)<textarea class="input textarea" id="sellReason" dir="auto" placeholder="مثلاً: بعت 100 علبة لصيدلية كذا"></textarea></label>
     <div class="modal-actions">
       <button class="btn js-modal-cancel" data-modal="modalSell">إلغاء</button>

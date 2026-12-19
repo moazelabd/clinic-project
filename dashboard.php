@@ -11,6 +11,7 @@ layout_start('الرئيسية', 'home');
 <?php if (!active_group_id()): ?>
   <div class="card empty">اختار جروب الأول من <a href="groups.php">صفحة الجروبات</a>.</div>
 <?php else: ?>
+<div id="backupWarn" class="alert" style="display:none;margin-bottom:14px;display:none"></div>
 <div class="stats">
   <div class="card stat"><div class="muted">مبيعات النهارده</div><div class="v" id="dToday" style="color:var(--brand)">…</div><div class="muted" id="dTodayCount"></div></div>
   <div class="card stat"><div class="muted">مبيعات الشهر</div><div class="v" id="dMonth">…</div></div>
@@ -43,6 +44,9 @@ layout_start('الرئيسية', 'home');
 <div class="mobile-only card" style="margin-top:14px;display:flex;flex-direction:column;gap:4px">
   <a class="li" href="<?= is_admin() ? 'team.php' : 'sales.php' ?>"><?= is_admin() ? 'الفريق والتخصيص' : 'الكميات المخصصة لي' ?> <span>←</span></a>
   <a class="li" href="doctors.php">الدكاترة <span>←</span></a>
+  <?php if (is_admin()): foreach (['purchases.php' => 'المشتريات', 'transfers.php' => 'التحويل بين المخازن', 'reports.php' => 'التقارير', 'users.php' => 'المستخدمين', 'audit.php' => 'سجل العمليات', 'backup.php' => 'نسخة احتياطية'] as $h => $l): ?>
+  <a class="li" href="<?= $h ?>"><?= $l ?> <span>←</span></a>
+  <?php endforeach; endif; ?>
   <a class="li" href="profile.php">البروفايل <span>←</span></a>
   <?php if (is_admin()): ?><a class="li" href="groups.php">الجروبات والأعضاء <span>←</span></a><?php endif; ?>
   <a class="li" href="logout.php" style="color:var(--danger)">تسجيل الخروج <span>←</span></a>

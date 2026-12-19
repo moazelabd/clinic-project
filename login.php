@@ -50,11 +50,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($username === '' || $password === '') {
             $error = 'من فضلك ادخل اسم المستخدم وكلمة السر.';
         } else {
-            $stmt = $pdo->prepare('SELECT id, username, full_name, password_hash, role, group_id FROM users WHERE username = :u LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id, username, full_name, password_hash, role, group_id, is_active FROM users WHERE username = :u LIMIT 1');
             $stmt->execute([':u' => $username]);
             $user = $stmt->fetch();
 
-            if ($user && password_verify($password, $user['password_hash'])) {
+            if ($user && password_verify($password, $user['password_hash']) && (int)$user['is_active'] !== 1) {
+                $error = 'الحساب ده موقوف، كلّم الأدمن.';
+            } elseif ($user && password_verify($password, $user['password_hash'])) {
                 session_regenerate_id(true);
                 $_SESSION['user_id']  = $user['id'];
                 $_SESSION['username'] = $user['username'];

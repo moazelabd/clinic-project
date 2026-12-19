@@ -92,3 +92,14 @@ document.addEventListener('input', (e) => {
   if (!numeric || !/[٠-٩۰-۹٫،]/.test(el.value)) return;
   el.value = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫،]/g, '.');
 }, true);
+
+// Sidebar sections: click a heading to open/close its pages.
+document.querySelectorAll('.side-sec').forEach(function (h) {
+  function toggle() {
+    var g = h.parentElement, open = !g.classList.contains('open');
+    g.classList.toggle('open', open);
+    h.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  h.addEventListener('click', toggle);
+  h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+});

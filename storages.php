@@ -48,25 +48,18 @@ layout_start('المخازن', 'storages');
 </div>
 
 <div class="modal-overlay" id="modalMedicine">
-  <div class="modal-box">
+  <div class="modal-box" style="max-width:520px;max-height:92vh;overflow:auto">
     <h3 id="medicineModalTitle">إضافة صنف</h3>
     <input type="hidden" id="medId">
     <label class="field">اسم الصنف<input class="input" id="medName" dir="auto" maxlength="200"></label>
     <div class="row">
-      <label class="field">السعر<input class="input" type="number" step="0.01" min="0" inputmode="decimal" id="medPrice"></label>
-      <label class="field">الخصم %<input class="input" type="number" step="0.5" min="0" max="100" inputmode="decimal" id="medDiscount"></label>
+      <label class="field">السعر<input class="input" type="text" autocomplete="off" step="0.01" min="0" inputmode="decimal" id="medPrice"></label>
+      <label class="field">الخصم %<input class="input" type="text" autocomplete="off" step="0.5" min="0" max="100" inputmode="decimal" id="medDiscount"></label>
     </div>
-    <div class="row">
-      <label class="field">الصلاحية<input class="input" type="date" id="medExpiry"></label>
-      <label class="field">التشغيلة<input class="input" id="medBatch" dir="auto" maxlength="50"></label>
+    <div class="field">الكميات حسب التشغيلة والصلاحية
+      <div id="batchRows" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button type="button" class="btn btn-sm" id="btnAddBatch" style="align-self:flex-start">+ تشغيلة</button>
     </div>
-    <label class="field">الستوك
-      <div class="row" style="gap:8px;flex-wrap:nowrap">
-        <button type="button" class="step" id="stockPlus">+</button>
-        <input class="input" type="number" min="0" id="medStock" value="0" style="text-align:center">
-        <button type="button" class="step" id="stockMinus">−</button>
-      </div>
-    </label>
     <label class="field" id="medImageWrap">صورة (اختياري)<input type="file" id="medImage" accept="image/png,image/jpeg,image/webp,image/gif"></label>
     <div class="muted" id="medValue"></div>
     <div class="modal-actions">

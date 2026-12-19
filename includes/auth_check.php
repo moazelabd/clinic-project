@@ -21,10 +21,10 @@ $_SESSION['last_activity'] = time();
 
 // Re-read role / group / name on every request, so an approved join request, a role change
 // or a removed account takes effect immediately instead of after the next login.
-$__u = $pdo->prepare('SELECT username, full_name, role, group_id FROM users WHERE id = :id');
+$__u = $pdo->prepare('SELECT username, full_name, role, group_id, is_active FROM users WHERE id = :id');
 $__u->execute([':id' => (int)$_SESSION['user_id']]);
 $__row = $__u->fetch();
-if (!$__row) {
+if (!$__row || (int)$__row['is_active'] !== 1) {
     session_unset();
     session_destroy();
     header('Location: login.php');

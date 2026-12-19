@@ -14,7 +14,7 @@ layout_start('الفريق والتخصيص', 'team');
   <div class="row">
     <label class="field">العضو<select class="input" id="selectUser"></select></label>
     <label class="field">الدواء<select class="input" id="selectMedicine"></select></label>
-    <label class="field" style="flex:0 1 140px">الكمية<input class="input" type="number" inputmode="numeric" min="1" id="assignQty"></label>
+    <label class="field" style="flex:0 1 140px">الكمية<input class="input" type="text" autocomplete="off" inputmode="numeric" min="1" id="assignQty"></label>
   </div>
   <button class="btn btn-primary" id="btnAssign">تخصيص</button>
 </div>
