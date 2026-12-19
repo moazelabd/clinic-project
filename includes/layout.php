@@ -59,6 +59,7 @@ function layout_start(string $title, string $active, array $extraMeta = []): voi
 <?php endforeach; ?>
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/app.css?v=<?= @filemtime(__DIR__.'/../assets/css/app.css') ?>">
+<?php include __DIR__ . '/pwa_head.php'; ?>
 <link rel="icon" href="assets/img/logo.png">
 </head>
 <body>

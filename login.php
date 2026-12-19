@@ -85,6 +85,7 @@ $token = csrf_token();
 <link rel="stylesheet" href="assets/css/fonts.css">
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="icon" href="assets/img/logo.png">
+<?php include __DIR__ . '/includes/pwa_head.php'; ?>
 </head>
 <body class="auth">
   <div class="auth-wrap">
