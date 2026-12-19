@@ -1,101 +1,79 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_check.php';
-$token = csrf_token();
+require_once __DIR__ . '/includes/layout.php';
 $isAdmin = is_admin();
-$groupId = active_group_id();
+layout_start('المخازن', 'storages');
 ?>
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>المخازن</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="csrf-token" content="<?= e($token) ?>">
-<meta name="is-admin" content="<?= $isAdmin ? '1' : '0' ?>">
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-title"><a href="dashboard.php">⬅ الرئيسية</a> / المخازن</div>
-    <div class="topbar-user">
-      <span><?= e($_SESSION['username'] ?? '') ?></span>
-      <a class="logout-link" href="logout.php">خروج</a>
-    </div>
-  </header>
+<h1>المخازن والبضاعة</h1>
+<?php if (!active_group_id()): ?>
+  <div class="card empty">اختار جروب الأول من <a href="groups.php">صفحة الجروبات</a>.</div>
+<?php else: ?>
+<div class="stats">
+  <div class="card stat"><div class="muted">قيمة البضاعة كلها (بالسعر)</div><div class="v" id="tGross">0.00</div></div>
+  <div class="card stat"><div class="muted">بعد الخصومات</div><div class="v" id="tNet" style="color:var(--brand)">0.00</div></div>
+  <div class="card stat"><div class="muted">فرق الخصومات</div><div class="v" id="tDiff" style="color:var(--danger)">0.00</div></div>
+  <div class="card stat"><div class="muted">عدد الوحدات</div><div class="v" id="tUnits">0</div></div>
+</div>
 
-  <?php if ($isAdmin && !$groupId): ?>
-    <div class="empty-hint" style="margin-top:40px;">
-      لسه معندكش جروب شغّال عليه.
-      <a href="groups.php" style="color:var(--accent);">روح لصفحة الجروبات</a> واعمل واحد أو اختار جروب موجود.
-    </div>
-  <?php else: ?>
-  <div class="app-layout">
-    <aside class="sidebar">
-      <div class="sidebar-header">storage names</div>
-      <div class="sidebar-list" id="storageList"></div>
+<div class="storage-cards" id="storageList"></div>
+<?php if ($isAdmin): ?>
+<button class="btn" id="btnAddStorage" style="margin-top:10px">+ مخزن جديد</button>
+<?php endif; ?>
+
+<div id="storageContent" style="display:none;margin-top:20px">
+  <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0;font-size:19px" id="storageTitle"></h2>
+    <div class="row" style="gap:8px">
       <?php if ($isAdmin): ?>
-      <button class="sidebar-add-btn" id="btnAddStorage">+ إضافة مخزن جديد</button>
+      <button class="btn btn-primary" id="btnAddMedicine">+ إضافة صنف</button>
+      <button class="btn" id="btnDeleteStorage" style="color:var(--danger)">حذف المخزن</button>
       <?php endif; ?>
-    </aside>
-
-    <main class="content-area">
-      <div id="noStorageSelected" class="empty-hint">اختار مخزن من القايمة</div>
-
-      <div id="storageContent" style="display:none;">
-        <div class="content-toolbar">
-          <input type="text" class="search-input" id="searchInput" placeholder="ابحث باسم الدواء...">
-          <?php if ($isAdmin): ?>
-          <button class="btn btn-primary" id="btnAddMedicine">+ إضافة دواء</button>
-          <button class="btn btn-danger" id="btnDeleteStorage">حذف المخزن</button>
-          <?php endif; ?>
-        </div>
-        <div class="card-grid" id="medicineGrid"></div>
-      </div>
-    </main>
-  </div>
-  <?php endif; ?>
-
-  <!-- Add storage modal -->
-  <div class="modal-overlay" id="modalAddStorage">
-    <div class="modal-box">
-      <h3>إضافة مخزن جديد</h3>
-      <input type="text" class="field-input" id="newStorageName" maxlength="150" placeholder="اسم المخزن">
-      <div class="modal-actions">
-        <button class="btn js-modal-cancel" data-modal="modalAddStorage">إلغاء</button>
-        <button class="btn btn-primary" id="confirmAddStorage">إضافة</button>
-      </div>
     </div>
   </div>
+  <input class="input" id="searchInput" dir="auto" placeholder="ابحث باسم الدوا…" style="margin-bottom:10px">
+  <div class="med-list" id="medicineGrid"></div>
+</div>
+<?php endif; ?>
 
-  <!-- Add/Edit medicine modal -->
-  <div class="modal-overlay" id="modalMedicine">
-    <div class="modal-box">
-      <h3 id="medicineModalTitle">إضافة دواء</h3>
-      <input type="hidden" id="medId">
-      <label style="font-size:13px;color:var(--text-dim)">اسم الدواء</label>
-      <input type="text" class="field-input" id="medName" maxlength="200">
-      <label style="font-size:13px;color:var(--text-dim)">صورة (اختياري)</label>
-      <input type="file" id="medImage" accept="image/png,image/jpeg,image/webp,image/gif">
-
-      <div id="stockRow">
-        <label style="font-size:13px;color:var(--text-dim)">الستوك</label>
-        <div class="stock-stepper">
-          <button type="button" id="stockMinus">−</button>
-          <input type="number" id="medStock" min="0" value="0">
-          <button type="button" id="stockPlus">+</button>
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn btn-danger" id="btnDeleteMedicine" style="display:none;">حذف الدواء</button>
-        <button class="btn js-modal-cancel" data-modal="modalMedicine">إلغاء</button>
-        <button class="btn btn-primary" id="confirmMedicine">حفظ</button>
-      </div>
+<div class="modal-overlay" id="modalAddStorage">
+  <div class="modal-box">
+    <h3>مخزن جديد</h3>
+    <input class="input" id="newStorageName" dir="auto" maxlength="150" placeholder="اسم المخزن">
+    <div class="modal-actions">
+      <button class="btn js-modal-cancel" data-modal="modalAddStorage">إلغاء</button>
+      <button class="btn btn-primary" id="confirmAddStorage">إضافة</button>
     </div>
   </div>
+</div>
 
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/storages.js"></script>
-</body>
-</html>
+<div class="modal-overlay" id="modalMedicine">
+  <div class="modal-box">
+    <h3 id="medicineModalTitle">إضافة صنف</h3>
+    <input type="hidden" id="medId">
+    <label class="field">اسم الصنف<input class="input" id="medName" dir="auto" maxlength="200"></label>
+    <div class="row">
+      <label class="field">السعر<input class="input" type="number" step="0.01" min="0" inputmode="decimal" id="medPrice"></label>
+      <label class="field">الخصم %<input class="input" type="number" step="0.5" min="0" max="100" inputmode="decimal" id="medDiscount"></label>
+    </div>
+    <div class="row">
+      <label class="field">الصلاحية<input class="input" type="date" id="medExpiry"></label>
+      <label class="field">التشغيلة<input class="input" id="medBatch" dir="auto" maxlength="50"></label>
+    </div>
+    <label class="field">الستوك
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+        <button type="button" class="step" id="stockPlus">+</button>
+        <input class="input" type="number" min="0" id="medStock" value="0" style="text-align:center">
+        <button type="button" class="step" id="stockMinus">−</button>
+      </div>
+    </label>
+    <label class="field" id="medImageWrap">صورة (اختياري)<input type="file" id="medImage" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+    <div class="muted" id="medValue"></div>
+    <div class="modal-actions">
+      <button class="btn" id="btnDeleteMedicine" style="display:none;color:var(--danger)">حذف</button>
+      <button class="btn js-modal-cancel" data-modal="modalMedicine">إلغاء</button>
+      <button class="btn btn-primary" id="confirmMedicine">حفظ</button>
+    </div>
+  </div>
+</div>
+<?php layout_end(['assets/js/storages.js']); ?>

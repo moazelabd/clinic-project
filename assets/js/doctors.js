@@ -1,8 +1,13 @@
 let currentDoctorId = null;
 let currentDoctorData = null;
 
+let allDoctors = [];
+
 document.addEventListener('DOMContentLoaded', () => {
+  if (!document.getElementById('doctorList')) return;
   loadDoctors();
+  on('doctorSearch', 'input', renderDoctors);
+  on('btnBack', 'click', () => document.getElementById('md').classList.remove('show-detail'));
 
   on('btnAddDoctor', 'click', () => {
     document.getElementById('newDoctorName').value = '';
@@ -123,16 +128,24 @@ async function removeFromBlacklist() {
 async function loadDoctors() {
   try {
     const data = await apiGet('api/doctors_api.php?action=list');
+    allDoctors = data.doctors;
+    renderDoctors();
+  } catch (e) { showToast(e.message); }
+}
+
+function renderDoctors() {
+    const q = (document.getElementById('doctorSearch')?.value || '').trim();
     const list = document.getElementById('doctorList');
     list.innerHTML = '';
-    data.doctors.forEach(d => {
+    const rows = allDoctors.filter(d => !q || arNorm(d.name).includes(arNorm(q)));
+    if (!rows.length) list.innerHTML = '<div class="muted" style="padding:10px">مفيش دكاترة</div>';
+    rows.forEach(d => {
       const div = document.createElement('div');
       div.className = 'sidebar-item' + (d.is_blacklisted == 1 ? ' blacklisted' : '') + (d.id === currentDoctorId ? ' active' : '');
       div.innerHTML = `<span>${escapeHtml(d.name)}</span><span class="status-dot"></span>`;
       div.addEventListener('click', () => { currentDoctorId = d.id; loadDoctorDetail(d.id); loadDoctors(); });
       list.appendChild(div);
     });
-  } catch (e) { showToast(e.message); }
 }
 
 async function loadDoctorDetail(id) {
@@ -143,6 +156,7 @@ async function loadDoctorDetail(id) {
 
     document.getElementById('noDoctorSelected').style.display = 'none';
     document.getElementById('doctorContent').style.display = 'flex';
+    document.getElementById('md').classList.add('show-detail');
 
     document.getElementById('doctorNameDisplay').textContent = data.doctor.name;
     document.getElementById('doctorTitle').value = data.doctor.title || '';
@@ -150,7 +164,7 @@ async function loadDoctorDetail(id) {
     const avatarWrap = document.getElementById('doctorAvatarWrap');
     avatarWrap.innerHTML = data.doctor.image_path
       ? `<img class="doctor-avatar" src="${escapeHtml(data.doctor.image_path)}" alt="">`
-      : `<div class="doctor-avatar-placeholder">🩺</div>`;
+      : `<div class="doctor-avatar-placeholder">د</div>`;
 
     const isBl = data.doctor.is_blacklisted == 1;
     document.getElementById('blacklistBadge').className = 'status-badge' + (isBl ? ' on' : '');
@@ -165,17 +179,17 @@ async function loadDoctorDetail(id) {
     const visitsList = document.getElementById('visitsList');
     visitsList.innerHTML = '';
     if (data.doctor.visits.length === 0) {
-      visitsList.innerHTML = '<div class="empty-hint" style="margin-top:0;">مفيش زيارات لسه</div>';
+      visitsList.innerHTML = '<div class="muted">مفيش زيارات لسه</div>';
     }
     data.doctor.visits.forEach(v => {
       const row = document.createElement('div');
       row.className = 'visit-row';
       const noteBtn = IS_ADMIN
-        ? `<button class="btn btn-sm" data-id="${v.id}">إضافة/تعديل ملاحظة</button>`
+        ? `<button class="btn btn-sm" data-id="${v.id}">ملاحظة</button>`
         : '';
       row.innerHTML = `
-        <span class="visit-date">${escapeHtml(v.visit_date)}</span>
-        <span class="visit-note">${v.note ? escapeHtml(v.note) : 'مفيش ملاحظة'}</span>
+        <div class="visit-date">${escapeHtml(v.visit_date)}</div>
+        <div class="visit-note">${v.note ? escapeHtml(v.note) : 'مفيش ملاحظة'}</div>
         ${noteBtn}
       `;
       if (IS_ADMIN) {

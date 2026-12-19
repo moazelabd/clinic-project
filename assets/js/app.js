@@ -74,3 +74,21 @@ document.addEventListener('click', (e) => {
     closeModal(btn.dataset.modal);
   }
 });
+
+// ---------- Arabic helpers ----------
+// Same spelling normalization as the server: أ/إ/آ→ا، ة→ه، ى→ي، Arabic-Indic digits→0-9
+function arNorm(s) {
+  return String(s ?? '')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+}
+
+// Phones with an Arabic keyboard type ٠١٢٣ — convert them to 0123 in number, tel and decimal fields.
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement)) return;
+  const numeric = el.type === 'number' || el.type === 'tel' || el.inputMode === 'decimal' || el.inputMode === 'numeric' || el.inputMode === 'tel';
+  if (!numeric || !/[٠-٩۰-۹٫،]/.test(el.value)) return;
+  el.value = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫،]/g, '.');
+}, true);

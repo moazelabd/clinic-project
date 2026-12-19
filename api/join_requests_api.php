@@ -21,7 +21,7 @@ try {
                 json_out(['ok' => false, 'error' => 'اكتب كود الجروب'], 400);
             }
 
-            $stmt = $pdo->prepare('SELECT id, name FROM groups WHERE join_code = :c');
+            $stmt = $pdo->prepare('SELECT id, name FROM `groups` WHERE join_code = :c');
             $stmt->execute([':c' => $code]);
             $group = $stmt->fetch();
             if (!$group) {
@@ -46,12 +46,12 @@ try {
         // ---- regular user: check my own status ----
         case 'my_status': {
             if (!empty($_SESSION['group_id'])) {
-                $stmt = $pdo->prepare('SELECT name FROM groups WHERE id = :id');
+                $stmt = $pdo->prepare('SELECT name FROM `groups` WHERE id = :id');
                 $stmt->execute([':id' => $_SESSION['group_id']]);
                 json_out(['ok' => true, 'state' => 'approved', 'group_name' => $stmt->fetchColumn()]);
             }
             $stmt = $pdo->prepare(
-                "SELECT g.name FROM group_join_requests r JOIN groups g ON g.id = r.group_id
+                "SELECT g.name FROM group_join_requests r JOIN `groups` g ON g.id = r.group_id
                  WHERE r.user_id = :uid AND r.status = 'pending' ORDER BY r.id DESC LIMIT 1"
             );
             $stmt->execute([':uid' => $_SESSION['user_id']]);
@@ -69,7 +69,7 @@ try {
                 "SELECT r.id, u.username, g.name AS group_name, r.requested_at
                  FROM group_join_requests r
                  JOIN users u ON u.id = r.user_id
-                 JOIN groups g ON g.id = r.group_id
+                 JOIN `groups` g ON g.id = r.group_id
                  WHERE r.status = 'pending'
                  ORDER BY r.requested_at ASC"
             );

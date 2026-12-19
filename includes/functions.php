@@ -102,3 +102,33 @@ function json_out(array $data, int $status = 200): void
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+/**
+ * Arabic-friendly search: normalize the common spelling variants so that
+ * "احمد" finds "أحمد", "صيدليه" finds "صيدلية", "مستشفي" finds "مستشفى", and Arabic-Indic digits match.
+ */
+function ar_normalize(string $s): string
+{
+    $s = preg_replace('/[\x{064B}-\x{0652}\x{0640}]/u', '', $s); // tashkeel + tatweel
+    $map = ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ة' => 'ه', 'ى' => 'ي', 'ؤ' => 'و', 'ئ' => 'ي',
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9'];
+    return strtr($s, $map);
+}
+
+/** The same normalization done in SQL on a column, for use in WHERE ... LIKE. */
+function ar_sql(string $col): string
+{
+    $pairs = [['أ', 'ا'], ['إ', 'ا'], ['آ', 'ا'], ['ة', 'ه'], ['ى', 'ي'], ['ؤ', 'و'], ['ئ', 'ي'], ['ـ', '']];
+    $expr = $col;
+    foreach ($pairs as [$a, $b]) {
+        $expr = "REPLACE($expr, '$a', '$b')";
+    }
+    return $expr;
+}
+
+/** LIKE pattern (%term%) from user input, normalized and with wildcards escaped. */
+function ar_like(string $q, bool $prefix = false): string
+{
+    $q = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], ar_normalize($q));
+    return ($prefix ? '' : '%') . $q . '%';
+}

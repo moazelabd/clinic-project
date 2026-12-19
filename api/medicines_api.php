@@ -29,6 +29,16 @@ function medicine_in_active_group(PDO $pdo, int $medId): bool
     return (bool)$stmt->fetch();
 }
 
+/** Price/discount/expiry/batch fields from the POST body. */
+function medicine_extra_fields(): array
+{
+    $price = max(0, round((float)($_POST['price'] ?? 0), 2));
+    $pct = min(100, max(0, round((float)($_POST['discount_pct'] ?? 0), 2)));
+    $exp = $_POST['expiry_date'] ?? '';
+    $exp = preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp) ? $exp : null;
+    return [':price' => $price, ':pct' => $pct, ':exp' => $exp, ':batch' => clean_text($_POST['batch_no'] ?? null, 50)];
+}
+
 try {
     switch ($action) {
 
@@ -42,18 +52,17 @@ try {
             if ($q !== null) {
                 // "smart" search: match anywhere in the name, case-insensitive,
                 // ranks exact-prefix matches first.
+                $n = ar_sql('name');
                 $stmt = $pdo->prepare(
-                    'SELECT id, name, image_path, stock FROM medicines
-                     WHERE storage_id = :sid AND name LIKE :q
-                     ORDER BY (name LIKE :qprefix) DESC, name ASC
-                     LIMIT 200'
+                    "SELECT id, name, image_path, stock, price, discount_pct, expiry_date, batch_no FROM medicines
+                     WHERE storage_id = :sid AND $n LIKE :q
+                     ORDER BY ($n LIKE :qprefix) DESC, name ASC
+                     LIMIT 200"
                 );
-                $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
-                $prefix = str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
-                $stmt->execute([':sid' => $storageId, ':q' => $like, ':qprefix' => $prefix]);
+                $stmt->execute([':sid' => $storageId, ':q' => ar_like($q), ':qprefix' => ar_like($q, true)]);
             } else {
                 $stmt = $pdo->prepare(
-                    'SELECT id, name, image_path, stock FROM medicines WHERE storage_id = :sid ORDER BY name ASC'
+                    'SELECT id, name, image_path, stock, price, discount_pct, expiry_date, batch_no FROM medicines WHERE storage_id = :sid ORDER BY name ASC'
                 );
                 $stmt->execute([':sid' => $storageId]);
             }
@@ -65,7 +74,7 @@ try {
             if ($id <= 0 || !medicine_in_active_group($pdo, $id)) {
                 json_out(['ok' => false, 'error' => 'غير موجود'], 404);
             }
-            $stmt = $pdo->prepare('SELECT id, storage_id, name, image_path, stock FROM medicines WHERE id = :id');
+            $stmt = $pdo->prepare('SELECT id, storage_id, name, image_path, stock, price, discount_pct, expiry_date, batch_no FROM medicines WHERE id = :id');
             $stmt->execute([':id' => $id]);
             json_out(['ok' => true, 'medicine' => $stmt->fetch()]);
         }
@@ -82,9 +91,10 @@ try {
             $imagePath = handle_optional_image_upload('image', 'medicines');
 
             $stmt = $pdo->prepare(
-                'INSERT INTO medicines (storage_id, name, image_path, stock) VALUES (:sid, :name, :img, :stock)'
+                'INSERT INTO medicines (storage_id, name, image_path, stock, price, discount_pct, expiry_date, batch_no)
+                 VALUES (:sid, :name, :img, :stock, :price, :pct, :exp, :batch)'
             );
-            $stmt->execute([':sid' => $storageId, ':name' => $name, ':img' => $imagePath, ':stock' => $stock]);
+            $stmt->execute([':sid' => $storageId, ':name' => $name, ':img' => $imagePath, ':stock' => $stock] + medicine_extra_fields());
             json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
         }
 
@@ -109,12 +119,12 @@ try {
                 $stmt = $pdo->prepare('SELECT image_path FROM medicines WHERE id = :id');
                 $stmt->execute([':id' => $id]);
                 $old = $stmt->fetchColumn();
-                $stmt = $pdo->prepare('UPDATE medicines SET name = :name, image_path = :img, stock = :stock WHERE id = :id');
-                $stmt->execute([':name' => $name, ':img' => $newImage, ':stock' => $stock, ':id' => $id]);
+                $stmt = $pdo->prepare('UPDATE medicines SET name = :name, image_path = :img, stock = :stock, price = :price, discount_pct = :pct, expiry_date = :exp, batch_no = :batch WHERE id = :id');
+                $stmt->execute([':name' => $name, ':img' => $newImage, ':stock' => $stock, ':id' => $id] + medicine_extra_fields());
                 if ($old) delete_uploaded_file($old);
             } else {
-                $stmt = $pdo->prepare('UPDATE medicines SET name = :name, stock = :stock WHERE id = :id');
-                $stmt->execute([':name' => $name, ':stock' => $stock, ':id' => $id]);
+                $stmt = $pdo->prepare('UPDATE medicines SET name = :name, stock = :stock, price = :price, discount_pct = :pct, expiry_date = :exp, batch_no = :batch WHERE id = :id');
+                $stmt->execute([':name' => $name, ':stock' => $stock, ':id' => $id] + medicine_extra_fields());
             }
             json_out(['ok' => true]);
         }

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/runtime.php';
 require_once __DIR__ . '/permissions.php';
 
 if (empty($_SESSION['user_id'])) {
@@ -17,6 +18,23 @@ if (!empty($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) 
     exit;
 }
 $_SESSION['last_activity'] = time();
+
+// Re-read role / group / name on every request, so an approved join request, a role change
+// or a removed account takes effect immediately instead of after the next login.
+$__u = $pdo->prepare('SELECT username, full_name, role, group_id FROM users WHERE id = :id');
+$__u->execute([':id' => (int)$_SESSION['user_id']]);
+$__row = $__u->fetch();
+if (!$__row) {
+    session_unset();
+    session_destroy();
+    header('Location: login.php');
+    exit;
+}
+$_SESSION['username'] = $__row['username'];
+$_SESSION['full_name'] = $__row['full_name'];
+$_SESSION['role'] = $__row['role'];
+$_SESSION['group_id'] = $__row['group_id'] !== null ? (int)$__row['group_id'] : null;
+unset($__u, $__row);
 
 // Regular users must belong to an approved group before they can see any data.
 // (Admins can use the app to create/manage groups even with none selected yet.)

@@ -23,18 +23,20 @@ async function loadGroups() {
     const list = document.getElementById('groupsList');
     list.innerHTML = '';
     if (data.groups.length === 0) {
-      list.innerHTML = '<div class="empty-hint" style="margin-top:0;">مفيش جروبات لسه</div>';
+      list.innerHTML = '<div class="muted">مفيش جروبات لسه</div>';
     }
     data.groups.forEach(g => {
       const row = document.createElement('div');
       row.className = 'visit-row';
       const isActive = g.id === activeGroupId;
       row.innerHTML = `
-        <span class="visit-date">${escapeHtml(g.name)} ${isActive ? '✅' : ''}</span>
-        <span class="visit-note">الكود: <b>${escapeHtml(g.join_code)}</b></span>
-        <button class="btn btn-sm rename-btn">تعديل الاسم</button>
-        <button class="btn btn-sm btn-primary switch-btn">${isActive ? 'شغّال عليه' : 'اشتغل عليه'}</button>
-        <button class="btn btn-sm btn-danger delete-btn">حذف الجروب</button>
+        <div class="visit-date">${escapeHtml(g.name)} ${isActive ? '<span class="pill">شغّال عليه</span>' : ''}</div>
+        <div class="visit-note">كود الانضمام: <b dir="ltr">${escapeHtml(g.join_code)}</b></div>
+        <div class="row" style="gap:6px">
+          <button class="btn btn-sm btn-primary switch-btn" ${isActive ? 'disabled' : ''}>${isActive ? 'شغّال عليه' : 'اشتغل عليه'}</button>
+          <button class="btn btn-sm rename-btn">تعديل الاسم</button>
+          <button class="btn btn-sm btn-danger delete-btn">حذف</button>
+        </div>
       `;
       row.querySelector('.switch-btn').addEventListener('click', () => switchGroup(g.id));
       row.querySelector('.rename-btn').addEventListener('click', () => renameGroup(g.id, g.name));
@@ -62,7 +64,7 @@ async function renameGroup(id, oldName) {
 }
 
 async function deleteGroup(id, name) {
-  if (!confirm(`متأكد إنك عايز تمسح جروب "${name}"؟ هيتمسح كل المخازن والدكاتره اللي جواه نهائيًا.`)) return;
+  if (!confirm(`متأكد إنك عايز تمسح جروب "${name}"؟ هيتمسح نهائيًا كل اللي جواه: المخازن والأصناف والدكاترة والعملاء والفواتير والمديونيات.`)) return;
   try {
     await apiPost('api/groups_api.php?action=delete', { id });
     loadGroups();
@@ -75,16 +77,15 @@ async function loadPending() {
     const list = document.getElementById('pendingList');
     list.innerHTML = '';
     if (data.requests.length === 0) {
-      list.innerHTML = '<div class="empty-hint" style="margin-top:0;">مفيش طلبات معلّقة</div>';
+      list.innerHTML = '<div class="muted">مفيش طلبات معلّقة</div>';
     }
     data.requests.forEach(r => {
       const row = document.createElement('div');
       row.className = 'visit-row';
       row.innerHTML = `
-        <span class="visit-date">${escapeHtml(r.username)}</span>
-        <span class="visit-note">عايز ينضم لـ "${escapeHtml(r.group_name)}"</span>
-        <button class="btn btn-sm btn-primary approve-btn">قبول</button>
-        <button class="btn btn-sm btn-danger reject-btn">رفض</button>
+        <div class="visit-date">${escapeHtml(r.username)}</div>
+        <div class="visit-note">عايز ينضم لـ "${escapeHtml(r.group_name)}"</div>
+        <div class="row" style="gap:6px"><button class="btn btn-sm btn-primary approve-btn">قبول</button><button class="btn btn-sm btn-danger reject-btn">رفض</button></div>
       `;
       row.querySelector('.approve-btn').addEventListener('click', () => decide(r.id, true));
       row.querySelector('.reject-btn').addEventListener('click', () => decide(r.id, false));

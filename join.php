@@ -8,26 +8,18 @@ $token = csrf_token();
 <head>
 <meta charset="UTF-8">
 <title>الانضمام لجروب</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="<?= e($token) ?>">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/app.css">
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-title">نظام إدارة العيادة</div>
-    <div class="topbar-user">
-      <span><?= e($_SESSION['username'] ?? '') ?></span>
-      <a class="logout-link" href="logout.php">خروج</a>
-    </div>
-  </header>
-
-  <main class="dashboard-main" style="flex-direction:column;">
-    <div class="login-card" id="joinBox" style="width:360px;">
-      <h1>الانضمام لجروب</h1>
-      <div id="joinContent">جاري التحميل...</div>
-    </div>
-  </main>
-
+<body class="auth">
+  <div class="card auth-card" style="max-width:420px;width:100%">
+    <div class="brand-logo"><img src="assets/img/logo.png" alt="EBD Group"></div>
+    <h2 style="text-align:center">الانضمام لجروب</h2>
+    <div id="joinContent" class="muted">جاري التحميل…</div>
+    <a href="logout.php" class="muted" style="text-align:center">خروج</a>
+  </div>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/join.js"></script>
 </body>

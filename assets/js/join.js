@@ -8,18 +8,18 @@ async function loadStatus() {
     if (data.state === 'approved') {
       box.innerHTML = `
         <p>انت عضو في جروب "<b>${escapeHtml(data.group_name)}</b>".</p>
-        <a class="btn btn-primary" href="dashboard.php" style="text-align:center; display:block;">روح للرئيسية</a>
+        <a class="btn btn-primary" href="dashboard.php" style="text-align:center;display:block;text-decoration:none;margin-top:10px">روح للرئيسية</a>
       `;
     } else if (data.state === 'pending') {
       box.innerHTML = `
         <p>طلبك للانضمام لجروب "<b>${escapeHtml(data.group_name)}</b>" لسه معلّق عند الأدمن.</p>
-        <p style="color:var(--text-dim); font-size:13px;">حدّث الصفحة بعدين للتأكد.</p>
+        <p class="muted">حدّث الصفحة بعدين للتأكد.</p>
       `;
     } else {
       box.innerHTML = `
-        <label>اكتب كود الجروب اللي اداك ليه الأدمن</label>
-        <input type="text" class="field-input" id="joinCodeInput" maxlength="20" style="text-transform:uppercase;">
-        <button class="btn btn-primary" id="sendJoinRequest" style="margin-top:12px;">إرسال الطلب</button>
+        <label class="field">اكتب كود الجروب اللي اداهولك الأدمن
+        <input type="text" class="input" id="joinCodeInput" maxlength="20" style="text-transform:uppercase;text-align:center;letter-spacing:4px;font-size:20px" dir="ltr"></label>
+        <button class="btn btn-primary" id="sendJoinRequest" style="margin-top:12px;width:100%">إرسال الطلب</button>
       `;
       document.getElementById('sendJoinRequest').addEventListener('click', sendRequest);
     }

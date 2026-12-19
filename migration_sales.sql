@@ -1,0 +1,55 @@
+-- Sales system migration: run once on an existing clinic_db
+-- mysql -u root -p clinic_db < migration_sales.sql
+
+ALTER TABLE medicines
+  ADD COLUMN price DECIMAL(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN expiry_date DATE NULL,
+  ADD COLUMN batch_no VARCHAR(50) NULL,
+  ADD COLUMN discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0;  -- default discount given on this item
+
+-- Customer warehouses (the warehouses we sell to). Every one has a running debt balance.
+CREATE TABLE IF NOT EXISTS customers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  group_id INT NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  phone VARCHAR(30) NULL,
+  balance DECIMAL(14,2) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_customer_name (group_id, name),
+  FOREIGN KEY (group_id) REFERENCES `groups`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sales (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  group_id INT NOT NULL,
+  customer_id INT NOT NULL,
+  seller_id INT NOT NULL,          -- who the sale is counted for
+  created_by INT NOT NULL,         -- who actually entered it (admin may enter for a seller)
+  subtotal DECIMAL(14,2) NOT NULL,
+  discount_total DECIMAL(14,2) NOT NULL,
+  total DECIMAL(14,2) NOT NULL,
+  prev_balance DECIMAL(14,2) NOT NULL,   -- customer balance before this invoice
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_sales_group_date (group_id, created_at),
+  FOREIGN KEY (group_id) REFERENCES `groups`(id) ON DELETE CASCADE,
+  FOREIGN KEY (customer_id) REFERENCES customers(id),
+  FOREIGN KEY (seller_id) REFERENCES users(id),
+  FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Items are snapshotted (name/price/expiry/batch) so old invoices never change.
+CREATE TABLE IF NOT EXISTS sale_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  sale_id INT NOT NULL,
+  medicine_id INT NULL,
+  name VARCHAR(200) NOT NULL,
+  expiry_date DATE NULL,
+  batch_no VARCHAR(50) NULL,
+  qty INT NOT NULL,
+  price DECIMAL(12,2) NOT NULL,
+  discount_pct DECIMAL(5,2) NOT NULL DEFAULT 0,
+  discount_amount DECIMAL(14,2) NOT NULL,
+  line_total DECIMAL(14,2) NOT NULL,
+  FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE,
+  FOREIGN KEY (medicine_id) REFERENCES medicines(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

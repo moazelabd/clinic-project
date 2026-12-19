@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/runtime.php';
 
 // already logged in? go straight to dashboard
 if (!empty($_SESSION['user_id'])) {
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($username === '' || $password === '') {
             $error = 'من فضلك ادخل اسم المستخدم وكلمة السر.';
         } else {
-            $stmt = $pdo->prepare('SELECT id, username, password_hash, role, group_id FROM users WHERE username = :u LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id, username, full_name, password_hash, role, group_id FROM users WHERE username = :u LIMIT 1');
             $stmt->execute([':u' => $username]);
             $user = $stmt->fetch();
 
@@ -57,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 session_regenerate_id(true);
                 $_SESSION['user_id']  = $user['id'];
                 $_SESSION['username'] = $user['username'];
+                $_SESSION['full_name'] = $user['full_name'] ?? null;
                 $_SESSION['role']     = $user['role'];
                 $_SESSION['group_id'] = $user['group_id'] !== null ? (int)$user['group_id'] : null;
                 $_SESSION['last_activity'] = time();
@@ -77,24 +79,33 @@ $token = csrf_token();
 <head>
 <meta charset="UTF-8">
 <title>تسجيل الدخول</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="assets/css/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="icon" href="assets/img/logo.png">
 </head>
-<body class="login-body">
-  <form class="login-card" method="post" action="login.php" autocomplete="off">
-    <h1>تسجيل الدخول</h1>
-    <?php if ($error): ?>
-      <div class="alert"><?= e($error) ?></div>
-    <?php endif; ?>
-    <?php if (isset($_GET['timeout'])): ?>
-      <div class="alert">انتهت الجلسة، سجل دخول تاني.</div>
-    <?php endif; ?>
-    <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
-    <label>اسم المستخدم</label>
-    <input type="text" name="username" required maxlength="64" autofocus>
-    <label>كلمة السر</label>
-    <input type="password" name="password" required maxlength="255">
-    <button type="submit">دخول</button>
-  </form>
+<body class="auth">
+  <div class="auth-wrap">
+    <section class="auth-hero">
+      <div class="brand-logo"><img src="assets/img/logo.png" alt="EBD Group Pharmaceutical"></div>
+      <h1><?= e(defined('BUSINESS_NAME') ? BUSINESS_NAME : 'EBD Group') ?></h1>
+      <p>البيع والفواتير والمخازن والمديونيات في مكان واحد، من الموبايل أو الكمبيوتر.</p>
+      <ul>
+        <li>فاتورة PDF لكل عملية بيع</li>
+        <li>رصيد وقيمة بضاعة كل مخزن</li>
+        <li>حساب آجل لكل عميل</li>
+      </ul>
+    </section>
+    <form class="card auth-card" method="post" action="login.php" autocomplete="off">
+      <h2>تسجيل الدخول</h2>
+      <?php if ($error): ?><div class="alert"><?= e($error) ?></div><?php endif; ?>
+      <?php if (isset($_GET['timeout'])): ?><div class="alert">انتهت الجلسة، سجل دخول تاني.</div><?php endif; ?>
+      <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
+      <label class="field">اسم المستخدم<input class="input" type="text" name="username" required maxlength="64" autofocus autocapitalize="none"></label>
+      <label class="field">كلمة السر<input class="input" type="password" name="password" required maxlength="255"></label>
+      <button class="btn btn-primary" type="submit">دخول</button>
+      <p class="muted" style="margin:0;text-align:center">الحسابات بيعملها الأدمن بس.</p>
+    </form>
+  </div>
 </body>
 </html>

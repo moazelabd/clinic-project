@@ -1,51 +1,22 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/includes/auth_check.php';
-if (!is_admin()) {
-    header('Location: dashboard.php');
-    exit;
-}
-$token = csrf_token();
+require_once __DIR__ . '/includes/layout.php';
+if (!is_admin()) { header('Location: dashboard.php'); exit; }
+layout_start('الجروبات', 'groups');
 ?>
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>الجروبات</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="csrf-token" content="<?= e($token) ?>">
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-title"><a href="dashboard.php">⬅ الرئيسية</a> / الجروبات</div>
-    <div class="topbar-user">
-      <span><?= e($_SESSION['username'] ?? '') ?></span>
-      <a class="logout-link" href="logout.php">خروج</a>
-    </div>
-  </header>
-
-  <main class="content-area">
-    <div class="section-box" style="margin-bottom:16px;">
-      <div class="section-title">إضافة جروب جديد</div>
-      <div class="content-toolbar">
-        <input type="text" class="field-input" id="newGroupName" placeholder="اسم الجروب" style="flex:1;">
-        <button class="btn btn-primary" id="btnCreateGroup">إضافة</button>
-      </div>
-    </div>
-
-    <div class="section-box" style="margin-bottom:16px;">
-      <div class="section-title">كل الجروبات (دوس على أي جروب عشان تشتغل عليه)</div>
-      <div id="groupsList"></div>
-    </div>
-
-    <div class="section-box">
-      <div class="section-title">طلبات انضمام معلّقة</div>
-      <div id="pendingList"></div>
-    </div>
-  </main>
-
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/groups.js"></script>
-</body>
-</html>
+<h1>الجروبات والأعضاء</h1>
+<div class="card" style="margin-bottom:14px">
+  <h2 class="sec">جروب جديد</h2>
+  <div class="row"><input class="input" id="newGroupName" dir="auto" placeholder="اسم الجروب" style="flex:1 1 200px"><button class="btn btn-primary" id="btnCreateGroup">إضافة</button></div>
+</div>
+<div class="card" style="margin-bottom:14px">
+  <h2 class="sec">كل الجروبات</h2>
+  <p class="muted" style="margin-top:0">الجروب اللي "شغّال عليه" هو اللي بياناته بتظهر في البيع والمخازن والدكاترة.</p>
+  <div id="groupsList"></div>
+</div>
+<div class="card">
+  <h2 class="sec">طلبات انضمام معلّقة</h2>
+  <div id="pendingList"></div>
+</div>
+<?php layout_end(['assets/js/groups.js']); ?>

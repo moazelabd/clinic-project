@@ -15,9 +15,24 @@ try {
             if (!$gid) {
                 json_out(['ok' => true, 'storages' => []]);
             }
-            $stmt = $pdo->prepare('SELECT id, name FROM storages WHERE group_id = :gid ORDER BY name ASC');
+            // Each storage with its stock value: gross = stock × price, net = after each item's discount %.
+            $stmt = $pdo->prepare(
+                'SELECT s.id, s.name,
+                        COUNT(m.id) AS items,
+                        COALESCE(SUM(m.stock), 0) AS units,
+                        COALESCE(SUM(m.stock * m.price), 0) AS value_gross,
+                        COALESCE(SUM(m.stock * m.price * (100 - m.discount_pct) / 100), 0) AS value_net
+                 FROM storages s LEFT JOIN medicines m ON m.storage_id = s.id
+                 WHERE s.group_id = :gid GROUP BY s.id, s.name ORDER BY s.name ASC'
+            );
             $stmt->execute([':gid' => $gid]);
-            json_out(['ok' => true, 'storages' => $stmt->fetchAll()]);
+            $rows = $stmt->fetchAll();
+            $tot = ['items' => 0, 'units' => 0, 'value_gross' => 0.0, 'value_net' => 0.0];
+            foreach ($rows as &$r) {
+                foreach ($tot as $k => $_) { $r[$k] = round((float)$r[$k], 2); $tot[$k] += $r[$k]; }
+            }
+            unset($r);
+            json_out(['ok' => true, 'storages' => $rows, 'totals' => $tot]);
         }
 
         case 'add': {

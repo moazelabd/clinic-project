@@ -1,158 +1,137 @@
 let currentStorageId = null;
+let storages = [];
 let searchDebounce = null;
+const money = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 document.addEventListener('DOMContentLoaded', () => {
+  if (!document.getElementById('storageList')) return;
   loadStorages();
 
-  on('btnAddStorage', 'click', () => {
-    document.getElementById('newStorageName').value = '';
-    openModal('modalAddStorage');
-  });
-
-  document.getElementById('confirmAddStorage').addEventListener('click', async () => {
-    const name = document.getElementById('newStorageName').value.trim();
+  on('btnAddStorage', 'click', () => { newStorageName.value = ''; openModal('modalAddStorage'); });
+  on('confirmAddStorage', 'click', async () => {
+    const name = newStorageName.value.trim();
     if (!name) { showToast('اكتب اسم المخزن'); return; }
-    try {
-      await apiPost('api/storages_api.php?action=add', { name });
-      closeModal('modalAddStorage');
-      loadStorages();
-    } catch (e) { showToast(e.message); }
+    try { await apiPost('api/storages_api.php?action=add', { name }); closeModal('modalAddStorage'); loadStorages(); }
+    catch (e) { showToast(e.message); }
   });
-
   on('btnDeleteStorage', 'click', async () => {
-    if (!currentStorageId) return;
-    if (!confirm('متأكد إنك عايز تمسح المخزن ده؟ هيتمسح كل الأدوية اللي جواه.')) return;
+    if (!currentStorageId || !confirm('متأكد؟ هيتمسح المخزن وكل الأصناف اللي جواه.')) return;
     try {
       await apiPost('api/storages_api.php?action=delete', { id: currentStorageId });
-      currentStorageId = null;
-      document.getElementById('storageContent').style.display = 'none';
-      document.getElementById('noStorageSelected').style.display = 'block';
-      loadStorages();
+      currentStorageId = null; storageContent.style.display = 'none'; loadStorages();
     } catch (e) { showToast(e.message); }
   });
-
-  on('btnAddMedicine', 'click', () => {
-    openMedicineModal(null);
-  });
-
-  document.getElementById('searchInput').addEventListener('input', (e) => {
-    clearTimeout(searchDebounce);
-    const q = e.target.value;
-    searchDebounce = setTimeout(() => loadMedicines(q), 250);
-  });
-
-  document.getElementById('stockPlus').addEventListener('click', () => {
-    const input = document.getElementById('medStock');
-    input.value = Math.max(0, (parseInt(input.value || '0', 10) + 1));
-  });
-  document.getElementById('stockMinus').addEventListener('click', () => {
-    const input = document.getElementById('medStock');
-    input.value = Math.max(0, (parseInt(input.value || '0', 10) - 1));
-  });
-
-  document.getElementById('confirmMedicine').addEventListener('click', saveMedicine);
-  document.getElementById('btnDeleteMedicine').addEventListener('click', deleteMedicine);
+  on('btnAddMedicine', 'click', () => openMedicineModal(null));
+  on('searchInput', 'input', (e) => { clearTimeout(searchDebounce); searchDebounce = setTimeout(() => loadMedicines(e.target.value), 250); });
+  on('stockPlus', 'click', () => { medStock.value = Math.max(0, (parseInt(medStock.value || '0', 10) + 1)); showValue(); });
+  on('stockMinus', 'click', () => { medStock.value = Math.max(0, (parseInt(medStock.value || '0', 10) - 1)); showValue(); });
+  ['medStock', 'medPrice', 'medDiscount'].forEach(id => on(id, 'input', showValue));
+  on('confirmMedicine', 'click', saveMedicine);
+  on('btnDeleteMedicine', 'click', deleteMedicine);
 });
 
 async function loadStorages() {
   try {
-    const data = await apiGet('api/storages_api.php?action=list');
+    const d = await apiGet('api/storages_api.php?action=list');
+    storages = d.storages;
+    const t = d.totals || { value_gross: 0, value_net: 0, units: 0 };
+    tGross.textContent = money(t.value_gross);
+    tNet.textContent = money(t.value_net);
+    tDiff.textContent = money(t.value_gross - t.value_net);
+    tUnits.textContent = Number(t.units).toLocaleString('en-US');
     const list = document.getElementById('storageList');
-    list.innerHTML = '';
-    data.storages.forEach(s => {
-      const div = document.createElement('div');
-      div.className = 'sidebar-item' + (s.id === currentStorageId ? ' active' : '');
-      div.textContent = s.name;
-      div.addEventListener('click', () => selectStorage(s.id, s.name));
-      list.appendChild(div);
+    list.innerHTML = storages.length ? '' : '<div class="empty">لسه مفيش مخازن</div>';
+    storages.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'storage-card' + (s.id === currentStorageId ? ' on' : '');
+      b.innerHTML = `<b>${escapeHtml(s.name)}</b><span class="v">${money(s.value_net)}</span>`
+        + `<span class="muted">قبل الخصم ${money(s.value_gross)} · فرق ${money(s.value_gross - s.value_net)}</span>`
+        + `<span class="muted">${s.items} صنف · ${s.units} وحدة</span>`;
+      b.addEventListener('click', () => selectStorage(s.id, s.name));
+      list.appendChild(b);
     });
   } catch (e) { showToast(e.message); }
 }
 
 function selectStorage(id, name) {
   currentStorageId = id;
-  document.getElementById('noStorageSelected').style.display = 'none';
-  document.getElementById('storageContent').style.display = 'block';
-  document.getElementById('searchInput').value = '';
+  storageContent.style.display = 'block';
+  storageTitle.textContent = name;
+  searchInput.value = '';
   loadStorages();
   loadMedicines('');
+  storageContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function loadMedicines(q) {
   if (!currentStorageId) return;
   try {
-    const url = 'api/medicines_api.php?action=list&storage_id=' + encodeURIComponent(currentStorageId)
-      + (q ? '&q=' + encodeURIComponent(q) : '');
-    const data = await apiGet(url);
+    const d = await apiGet('api/medicines_api.php?action=list&storage_id=' + encodeURIComponent(currentStorageId) + (q ? '&q=' + encodeURIComponent(q) : ''));
     const grid = document.getElementById('medicineGrid');
-    grid.innerHTML = '';
-    data.medicines.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'med-card';
-      const imgHtml = m.image_path
-        ? `<img src="${escapeHtml(m.image_path)}" alt="">`
-        : `<div class="placeholder">💊</div>`;
-      card.innerHTML = `${imgHtml}<div class="name">${escapeHtml(m.name)}</div><div class="stock">الستوك: ${m.stock}</div>`;
-      card.addEventListener('click', () => openMedicineModal(m));
-      grid.appendChild(card);
+    grid.innerHTML = d.medicines.length ? '' : '<div class="empty">مفيش أصناف</div>';
+    d.medicines.forEach(m => {
+      const gross = m.stock * m.price, net = gross * (100 - m.discount_pct) / 100;
+      const r = document.createElement('button');
+      r.className = 'med-row';
+      const low = m.stock < 10 ? ' style="color:var(--warn)"' : '';
+      r.innerHTML = `<b>${escapeHtml(m.name)}</b><span class="val">${money(net)}</span>`
+        + `<span class="muted"><span${low}>${m.stock} وحدة</span> × ${money(m.price)} · خصم ${Number(m.discount_pct)}%`
+        + `${m.expiry_date ? ' · صلاحية ' + escapeHtml(m.expiry_date.slice(0, 7)) : ''}</span>`
+        + `<span class="muted" style="text-align:left">قبل ${money(gross)}</span>`;
+      r.addEventListener('click', () => openMedicineModal(m));
+      grid.appendChild(r);
     });
-    if (data.medicines.length === 0) {
-      grid.innerHTML = '<div class="empty-hint">مفيش نتايج</div>';
-    }
   } catch (e) { showToast(e.message); }
 }
 
-function openMedicineModal(med) {
-  document.getElementById('medicineModalTitle').textContent = med ? (IS_ADMIN ? 'تعديل الدواء' : 'بيانات الدواء') : 'إضافة دواء';
-  document.getElementById('medId').value = med ? med.id : '';
-  document.getElementById('medName').value = med ? med.name : '';
-  document.getElementById('medStock').value = med ? med.stock : 0;
-  document.getElementById('medImage').value = '';
+function showValue() {
+  const gross = (Number(medStock.value) || 0) * (Number(medPrice.value) || 0);
+  const net = gross * (100 - (Number(medDiscount.value) || 0)) / 100;
+  medValue.textContent = 'قيمة الصنف: ' + money(gross) + ' · بعد الخصم ' + money(net);
+}
 
-  const readOnly = med && !IS_ADMIN;
-  document.getElementById('medName').disabled = readOnly;
-  document.getElementById('medStock').disabled = readOnly;
-  document.getElementById('medImage').style.display = readOnly ? 'none' : '';
-  document.getElementById('stockMinus').style.display = readOnly ? 'none' : '';
-  document.getElementById('stockPlus').style.display = readOnly ? 'none' : '';
-  document.getElementById('confirmMedicine').style.display = readOnly ? 'none' : '';
-  document.getElementById('btnDeleteMedicine').style.display = (med && IS_ADMIN) ? 'inline-block' : 'none';
+function openMedicineModal(med) {
+  medicineModalTitle.textContent = med ? (IS_ADMIN ? 'تعديل الصنف' : 'بيانات الصنف') : 'إضافة صنف';
+  medId.value = med ? med.id : '';
+  medName.value = med ? med.name : '';
+  medStock.value = med ? med.stock : 0;
+  medPrice.value = med ? med.price : '';
+  medDiscount.value = med ? med.discount_pct : 0;
+  medExpiry.value = med && med.expiry_date ? med.expiry_date : '';
+  medBatch.value = med && med.batch_no ? med.batch_no : '';
+  medImage.value = '';
+  const ro = med && !IS_ADMIN;
+  ['medName', 'medStock', 'medPrice', 'medDiscount', 'medExpiry', 'medBatch'].forEach(id => document.getElementById(id).disabled = ro);
+  ['medImageWrap', 'stockPlus', 'stockMinus', 'confirmMedicine'].forEach(id => document.getElementById(id).style.display = ro ? 'none' : '');
+  btnDeleteMedicine.style.display = (med && IS_ADMIN) ? 'inline-block' : 'none';
+  showValue();
   openModal('modalMedicine');
 }
 
 async function saveMedicine() {
-  const id = document.getElementById('medId').value;
-  const name = document.getElementById('medName').value.trim();
-  const stock = document.getElementById('medStock').value;
-  const imageFile = document.getElementById('medImage').files[0];
-
-  if (!name) { showToast('اكتب اسم الدواء'); return; }
-
+  const name = medName.value.trim();
+  if (!name) { showToast('اكتب اسم الصنف'); return; }
   const fd = new FormData();
   fd.append('name', name);
-  fd.append('stock', stock);
-  if (imageFile) fd.append('image', imageFile);
-
+  fd.append('stock', medStock.value);
+  fd.append('price', medPrice.value || '0');
+  fd.append('discount_pct', medDiscount.value || '0');
+  fd.append('expiry_date', medExpiry.value);
+  fd.append('batch_no', medBatch.value.trim());
+  if (medImage.files[0]) fd.append('image', medImage.files[0]);
   try {
-    if (id) {
-      fd.append('id', id);
-      await apiPost('api/medicines_api.php?action=update', fd);
-    } else {
-      fd.append('storage_id', currentStorageId);
-      await apiPost('api/medicines_api.php?action=add', fd);
-    }
+    if (medId.value) { fd.append('id', medId.value); await apiPost('api/medicines_api.php?action=update', fd); }
+    else { fd.append('storage_id', currentStorageId); await apiPost('api/medicines_api.php?action=add', fd); }
     closeModal('modalMedicine');
-    loadMedicines(document.getElementById('searchInput').value);
+    loadMedicines(searchInput.value);
+    loadStorages();
   } catch (e) { showToast(e.message); }
 }
 
 async function deleteMedicine() {
-  const id = document.getElementById('medId').value;
-  if (!id) return;
-  if (!confirm('متأكد إنك عايز تمسح الدواء ده؟')) return;
+  if (!medId.value || !confirm('متأكد إنك عايز تمسح الصنف ده؟')) return;
   try {
-    await apiPost('api/medicines_api.php?action=delete', { id });
-    closeModal('modalMedicine');
-    loadMedicines(document.getElementById('searchInput').value);
+    await apiPost('api/medicines_api.php?action=delete', { id: medId.value });
+    closeModal('modalMedicine'); loadMedicines(searchInput.value); loadStorages();
   } catch (e) { showToast(e.message); }
 }
